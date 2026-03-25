@@ -1,0 +1,96 @@
+
+Macro 1:
+Sub HighlightFeeTrends()
+    Dim ws As Worksheet
+    Dim lastRow As Long
+    Dim i As Long
+    
+    Set ws = ActiveSheet
+    lastRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    
+    For i = 2 To lastRow
+        If ws.Cells(i, 10).Value <> "" And ws.Cells(i, 11).Value <> "" Then
+            If ws.Cells(i, 11).Value > ws.Cells(i, 10).Value Then
+                ws.Rows(i).Interior.Color = RGB(198, 239, 206) 'Green for growth
+            ElseIf ws.Cells(i, 11).Value < ws.Cells(i, 10).Value Then
+                ws.Rows(i).Interior.Color = RGB(255, 199, 206) 'Red for decline
+            Else
+                ws.Rows(i).Interior.Color = RGB(255, 235, 156) 'Yellow for no change
+            End If
+        End If
+    Next i
+End Sub
+
+
+Macro 2:
+Sub IndustrySummary()
+    Dim ws As Worksheet, summaryWs As Worksheet
+    Dim lastRow As Long
+    Dim dict As Object
+    Dim i As Long, industry As String
+    
+    Set ws = ActiveSheet
+    lastRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    Set dict = CreateObject("Scripting.Dictionary")
+    
+    'Collect industry data
+    For i = 2 To lastRow
+        industry = ws.Cells(i, 4).Value
+        If Not dict.exists(industry) Then
+            dict.Add industry, Array(0, 0, 0, 0) 'Revenue, Employees, Fees, Count
+        End If
+        
+        Dim arr As Variant
+        arr = dict(industry)
+        arr(0) = arr(0) + ws.Cells(i, 2).Value
+        arr(1) = arr(1) + ws.Cells(i, 3).Value
+        arr(2) = arr(2) + ws.Cells(i, 11).Value
+        arr(3) = arr(3) + 1
+        dict(industry) = arr
+    Next i
+    
+    'Create summary sheet
+    On Error Resume Next
+    Set summaryWs = ThisWorkbook.Sheets("IndustrySummary")
+    If summaryWs Is Nothing Then
+        Set summaryWs = ThisWorkbook.Sheets.Add
+        summaryWs.Name = "IndustrySummary"
+    End If
+    On Error GoTo 0
+    
+    summaryWs.Cells.Clear
+    summaryWs.Range("A1:D1").Value = Array("Industry", "Total Revenue", "Total Employees", "Avg YTD 2017 Fees")
+    
+    Dim row As Long
+    row = 2
+    For Each industry In dict.Keys
+        Dim arr As Variant
+        arr = dict(industry)
+        summaryWs.Cells(row, 1).Value = industry
+        summaryWs.Cells(row, 2).Value = arr(0)
+        summaryWs.Cells(row, 3).Value = arr(1)
+        summaryWs.Cells(row, 4).Value = arr(2) / arr(3)
+        row = row + 1
+    Next industry
+End Sub
+
+Macro 3
+Sub CalculateFeeGrowth()
+    Dim ws As Worksheet
+    Dim lastRow As Long
+    Dim i As Long
+    
+    Set ws = ActiveSheet
+    lastRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    
+    'Insert new column for Growth %
+    ws.Cells(1, 12).Value = "Fee Growth %"
+    
+    For i = 2 To lastRow
+        If ws.Cells(i, 8).Value <> 0 Then
+            ws.Cells(i, 12).Value = ((ws.Cells(i, 11).Value - ws.Cells(i, 8).Value) / ws.Cells(i, 8).Value) * 100
+        Else
+            ws.Cells(i, 12).Value = "N/A"
+        End If
+    Next i
+End Sub
